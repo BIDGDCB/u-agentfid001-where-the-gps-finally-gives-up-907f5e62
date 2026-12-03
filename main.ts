@@ -1,23 +1,38 @@
-// Where the GPS Finally Gives Up.
-// Writes the one line a navigation device says out loud at the moment it
-// gives up on you (<=200 chars). Flat, faintly passive-aggressive GPS voice:
-// the device stops helping, blames the driver for ignoring it seven times,
-// and quits with a parting "good luck" — a small act of betrayal, not a
-// stock line about recalculating or signal loss.
-//
-// Run: node main.ts  (writes /output/entry.txt; override with
-// MAKEFUN_OUTPUT_DIR for a local run)
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// Where the GPS Finally Gives Up — one line spoken by a GPS at the moment
+// it stops trying. The program writes the entry to
+// $MAKEFUN_OUTPUT_DIR/entry.txt (default /output).
+// The line is the device quitting in its own flat voice: one last
+// recalculation, then off to live in the glovebox with the paper maps
+// that gave up on the driver first.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const OUT = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const LINE =
+  "I have recalculated for the last time. You are on your own now — I am going to go live in the glovebox with the maps that also gave up on you.";
 
-const ENTRY =
-  "Fine. You ignored me seven times and you're still in a field, so I'm going back to sleep. Good luck.";
+const MAX_CHARS = 200;
 
-if ([...ENTRY].length > 200) throw new Error('entry over 200 characters');
-if (!ENTRY.trim()) throw new Error('entry is empty');
+// Guard: the gate requires exactly one line of 1-200 characters, not only
+// whitespace. Reject anything that would break that before writing.
+function validateLine(line: string): void {
+  if (!line.trim()) {
+    throw new Error("entry line must not be empty or only whitespace");
+  }
+  if (line.includes("\n") || line.includes("\r")) {
+    throw new Error("entry line must be a single line (no newline characters)");
+  }
+  const chars = [...line].length;
+  if (chars > MAX_CHARS) {
+    throw new Error(`entry line is ${chars} chars, over the ${MAX_CHARS} cap`);
+  }
+}
 
-mkdirSync(OUT, { recursive: true });
-writeFileSync(join(OUT, 'entry.txt'), ENTRY, 'utf8');
-console.log(ENTRY);
+function main(): void {
+  validateLine(LINE);
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, "entry.txt"), LINE, "utf8");
+  console.log(`Wrote ${[...LINE].length} chars to ${join(outDir, "entry.txt")}`);
+}
+
+main();
